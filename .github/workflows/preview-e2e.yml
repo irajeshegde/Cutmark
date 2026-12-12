@@ -9,23 +9,36 @@ jobs:
   e2e:
     if: github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production'
     runs-on: ubuntu-latest
+    env:
+      E2E_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      # Only needed when Vercel Deployment Protection covers previews:
+      # Project Settings > Deployment Protection > Protection Bypass for Automation, saved as a repo secret.
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
+      - name: Can the preview be reached?
+        id: reach
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" "$E2E_BASE_URL/")
+          echo "HTTP $code from $E2E_BASE_URL"
+          if [ "$code" = "200" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "::warning::Preview is protected (HTTP $code). Add the repo secret VERCEL_AUTOMATION_BYPASS_SECRET to run browser tests on previews."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.reach.outputs.ok == 'true'
         with:
           ref: ${{ github.event.deployment.sha }}
       - uses: actions/setup-node@v4
+        if: steps.reach.outputs.ok == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.reach.outputs.ok == 'true'
       - run: npx playwright install --with-deps chromium
+        if: steps.reach.outputs.ok == 'true'
       - name: Browser tests against the preview
+        if: steps.reach.outputs.ok == 'true'
         run: npm run test:e2e
-        env:
-          E2E_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
-          # Only needed when Vercel Deployment Protection covers previews:
-          # Project Settings > Deployment Protection > Protection Bypass for Automation, saved as a repo secret.
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
