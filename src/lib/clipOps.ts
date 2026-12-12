@@ -100,3 +100,32 @@ export function totalDuration(clips: EditorClip[]): number {
 export function sourcesUsed(clips: EditorClip[]): string[] {
   return [...new Set(clips.map((c) => c.sourceId))];
 }
+
+/**
+ * Move one edge of a clip, clamped to [0, maxSec] (maxSec = the song's length;
+ * 0 means unknown) and never past the other edge.
+ */
+export function retimeClip(clip: EditorClip, which: 'start' | 'end', sec: number, maxSec: number, eps = CLIP_EPSILON_SEC): EditorClip {
+  const t = Math.max(0, maxSec > 0 ? Math.min(sec, maxSec) : sec);
+  return which === 'start'
+    ? { ...clip, startSec: Math.min(t, clip.endSec - eps) }
+    : { ...clip, endSec: Math.max(t, clip.startSec + eps) };
+}
+
+/** Set both edges at once (a pasted "a-b" range), clamped the same way. */
+export function setClipRange(clip: EditorClip, startSec: number, endSec: number, maxSec: number, eps = CLIP_EPSILON_SEC): EditorClip {
+  const clamp = (t: number) => Math.max(0, maxSec > 0 ? Math.min(t, maxSec) : t);
+  const s = clamp(Math.min(startSec, endSec));
+  const e = Math.max(clamp(Math.max(startSec, endSec)), s + eps);
+  return { ...clip, startSec: s, endSec: e };
+}
+
+/** Where each clip starts in the finished sequence. */
+export function sequenceOffsets(clips: EditorClip[]): number[] {
+  let at = 0;
+  return clips.map((c) => {
+    const start = at;
+    at += Math.max(0, c.endSec - c.startSec);
+    return start;
+  });
+}

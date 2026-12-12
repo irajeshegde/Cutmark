@@ -12,6 +12,7 @@ import { CapabilitiesPage } from './pages/CapabilitiesPage';
 import { AboutPage } from './pages/AboutPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { terminateFFmpeg } from './services/ffmpegService';
+import { trackPage } from './lib/analytics';
 
 // The workspace pulls in wavesurfer and the export pipeline; keep it off the landing page's critical path.
 const Workspace = lazy(() => import('./components/Workspace'));
@@ -26,6 +27,7 @@ export default function App() {
   useEffect(() => {
     const base = 'Cutmark: cut, split and time-mark audio in your browser';
     document.title = route === 'notfound' ? 'Page not found · Cutmark' : base;
+    trackPage(route);
   }, [route]);
 
   const handleFileSelected = useCallback(async (file: File) => {
@@ -55,9 +57,10 @@ export default function App() {
       >
         Skip to content
       </a>
-      <Header route={route} />
+      <Header route={route} wide={route === 'home' && !!fileDetails} />
 
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-4 pt-6 sm:px-6 sm:pt-8">
+      {/* the editor gets a wider canvas than the reading pages */}
+      <main id="main" className={`mx-auto w-full flex-1 px-4 pb-4 pt-6 sm:px-6 sm:pt-8 ${route === 'home' && fileDetails ? 'max-w-7xl' : 'max-w-5xl'}`}>
         {route === 'guide' && <GuidePage />}
         {route === 'capabilities' && <CapabilitiesPage />}
         {route === 'about' && <AboutPage />}

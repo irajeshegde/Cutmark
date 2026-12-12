@@ -1,0 +1,33 @@
+name: Preview E2E
+
+# Vercel builds a preview for every pushed branch and pull request, and reports
+# it to GitHub as a deployment. When a preview is ready, run the browser tests
+# against that exact URL, so a branch is checked on Vercel before it reaches main.
+on: deployment_status
+
+jobs:
+  e2e:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests against the preview
+        run: npm run test:e2e
+        env:
+          E2E_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          # Only needed when Vercel Deployment Protection covers previews:
+          # Project Settings > Deployment Protection > Protection Bypass for Automation, saved as a repo secret.
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: preview-playwright-traces
+          path: test-results/

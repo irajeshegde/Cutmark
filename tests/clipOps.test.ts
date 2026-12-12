@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipsFromRanges, insertAt, makeClip, moveClip, reorderClip, sourcesUsed, splitClipAt, subtractRange, totalDuration } from '../src/lib/clipOps';
+import { clipsFromRanges, insertAt, makeClip, moveClip, reorderClip, retimeClip, sequenceOffsets, setClipRange, sourcesUsed, splitClipAt, subtractRange, totalDuration } from '../src/lib/clipOps';
 
 const ranges = (clips: { startSec: number; endSec: number }[]) => clips.map((c) => [c.startSec, c.endSec]);
 
@@ -120,5 +120,29 @@ describe('reorderClip', () => {
     const list = [makeClip(0, 1), makeClip(1, 2)];
     expect(reorderClip(list, 1, 1)).toBe(list);
     expect(reorderClip(list, 0, 5)).toBe(list);
+  });
+});
+
+describe('retimeClip / setClipRange / sequenceOffsets', () => {
+  const clip = makeClip(10, 20, 0, 'a');
+  it('moves one edge and clamps to the song', () => {
+    expect(retimeClip(clip, 'start', 5, 60)).toMatchObject({ startSec: 5, endSec: 20 });
+    expect(retimeClip(clip, 'end', 99, 60)).toMatchObject({ startSec: 10, endSec: 60 });
+    expect(retimeClip(clip, 'start', -3, 60)).toMatchObject({ startSec: 0 });
+  });
+  it('never lets the edges cross', () => {
+    expect(retimeClip(clip, 'start', 25, 60).startSec).toBeCloseTo(19.95);
+    expect(retimeClip(clip, 'end', 2, 60).endSec).toBeCloseTo(10.05);
+  });
+  it('keeps the id, song and gain', () => {
+    const out = retimeClip({ ...clip, gainDb: 3 }, 'end', 15, 60);
+    expect(out).toMatchObject({ id: clip.id, sourceId: 'a', gainDb: 3 });
+  });
+  it('sets a whole range, in either order', () => {
+    expect(setClipRange(clip, 30, 12, 60)).toMatchObject({ startSec: 12, endSec: 30 });
+    expect(setClipRange(clip, 50, 90, 60)).toMatchObject({ startSec: 50, endSec: 60 });
+  });
+  it('gives each clip its start in the sequence', () => {
+    expect(sequenceOffsets([makeClip(5, 7), makeClip(0, 3), makeClip(1, 2)])).toEqual([0, 2, 5]);
   });
 });

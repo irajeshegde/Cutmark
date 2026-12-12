@@ -1,15 +1,13 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App';
-import {inject} from '@vercel/analytics';
+import {startAnalytics} from './lib/analytics';
 import {registerSW} from 'virtual:pwa-register';
 import {setUpdateHandler, startPwa} from './lib/pwa';
 import './index.css';
 
-// Vercel Web Analytics: cookieless page-view counts only. It never sees audio
-// or file names. Skipped on localhost so dev, tests and previews stay silent.
-const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-if (import.meta.env.PROD && !isLocal) inject();
+// Vercel Web Analytics (see lib/analytics.ts): off on localhost.
+startAnalytics();
 
 startPwa();
 

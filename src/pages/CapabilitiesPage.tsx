@@ -94,8 +94,9 @@ export const CapabilitiesPage: React.FC = () => (
     <h2>Privacy</h2>
     <p>
       Your audio is read by the page and processed by {BRAND.name}’s own copy of FFmpeg running in your browser. It is never uploaded.
-      The only analytics is Vercel Web Analytics: anonymous, cookieless page-view counts that never include your audio, file names or
-      anything you do in the editor. Fonts and the audio engine are served from the same site. Your browser keeps a copy of
+      The only analytics is Vercel Web Analytics: anonymous, cookieless page views, plus a few counts of what gets used (that an
+      export happened, how many files, how many songs were merged, which format). It never includes your audio, file names or
+      timestamps. Fonts and the audio engine are served from the same site. Your browser keeps a copy of
       the app and the audio engine so it can run offline, plus your light/dark choice and whether you closed the install
       suggestion. Your audio is never among them. You can check any of this in the{' '}
       <a href={BRAND.repoUrl} target="_blank" rel="noopener noreferrer">source code</a> or your browser’s network tab.

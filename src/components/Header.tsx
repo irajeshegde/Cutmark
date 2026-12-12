@@ -11,12 +11,12 @@ const NAV: { route: Route; label: string }[] = [
   { route: 'about', label: 'About' },
 ];
 
-export const Header: React.FC<{ route: Route }> = ({ route }) => {
+export const Header: React.FC<{ route: Route; wide?: boolean }> = ({ route, wide }) => {
   const { theme, toggleTheme } = useTheme();
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className={`mx-auto flex ${wide ? 'max-w-7xl' : 'max-w-5xl'} items-center justify-between gap-3 px-4 py-3 sm:px-6`}>
         <a href={routeHref('home')} className="flex items-center gap-2.5" aria-label={`${BRAND.name} home`}>
           <Logo />
           <span className="font-display text-2xl leading-none text-ink">{BRAND.name}</span>

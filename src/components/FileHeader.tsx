@@ -13,12 +13,7 @@ interface FileHeaderProps {
   resetLabel?: string;
 }
 
-export const FileHeader: React.FC<FileHeaderProps> = ({ fileDetails, onReset, showsWaveform, resetLabel = 'Change file' }) => {
-  const decodeBytes = estimateDecodeBytes(fileDetails.durationSeconds, fileDetails.sampleRate ?? 44100, fileDetails.numberOfChannels ?? 2);
-  const heavyWaveform = !!showsWaveform && decodeBytes > WARN_DECODE_BYTES;
-  const largeFile = fileDetails.size > WARN_FILE_SIZE_BYTES;
-
-  return (
+export const FileHeader: React.FC<FileHeaderProps> = ({ fileDetails, onReset, showsWaveform, resetLabel = 'Change file' }) => (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
@@ -39,8 +34,18 @@ export const FileHeader: React.FC<FileHeaderProps> = ({ fileDetails, onReset, sh
         </button>
       </div>
 
-      {(largeFile || heavyWaveform) && (
-        <div role="note" className="flex items-start gap-2.5 border-b border-line bg-warn-wash px-4 py-2.5 text-xs leading-5 text-ink sm:px-5">
+      <FileWarnings fileDetails={fileDetails} showsWaveform={showsWaveform} />
+    </div>
+);
+
+/** Memory warnings for a big file, or one whose waveform needs a lot of memory to draw. */
+export const FileWarnings: React.FC<{ fileDetails: AudioFileDetails; showsWaveform?: boolean }> = ({ fileDetails, showsWaveform }) => {
+  const decodeBytes = estimateDecodeBytes(fileDetails.durationSeconds, fileDetails.sampleRate ?? 44100, fileDetails.numberOfChannels ?? 2);
+  const heavyWaveform = !!showsWaveform && decodeBytes > WARN_DECODE_BYTES;
+  const largeFile = fileDetails.size > WARN_FILE_SIZE_BYTES;
+  if (!largeFile && !heavyWaveform) return null;
+  return (
+    <div role="note" className="flex items-start gap-2.5 border-b border-line bg-warn-wash px-4 py-2.5 text-xs leading-5 text-ink sm:px-5">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
           <p>
             {heavyWaveform
@@ -48,7 +53,5 @@ export const FileHeader: React.FC<FileHeaderProps> = ({ fileDetails, onReset, sh
               : `Large file (${formatFileSize(fileDetails.size)}). Everything is processed in this tab’s memory, so it may be slow on low-RAM devices.`}
           </p>
         </div>
-      )}
-    </div>
   );
 };

@@ -174,7 +174,7 @@ test('merge: insert a second song in the middle of the first, export one joined 
   await addSong(page, 'Second.wav', 8);
   await page.getByRole('button', { name: /insert at .* of Dance Tone\.wav/i }).click();
 
-  await expect(page.getByRole('heading', { name: /^Clips/ })).toContainText('3');
+  await expect(page.getByRole('heading', { name: /^Timeline/ })).toContainText('3');
   await expect(page.getByText(/3 clips from 2 songs/)).toBeVisible();
   await page.getByRole('button', { name: /export 1 file/i }).click();
   await expect(page.getByRole('heading', { name: /your file is ready/i })).toBeVisible();
@@ -196,7 +196,7 @@ test('merge: delete part of one song, keep a part of another, export them joined
   await selectRange(page, '00:02.000', '00:06.000');
   await page.getByRole('button', { name: 'Keep selection' }).click();
 
-  await expect(page.getByRole('heading', { name: /^Clips/ })).toContainText('2');
+  await expect(page.getByRole('heading', { name: /^Timeline/ })).toContainText('2');
   // songs in use cannot be closed
   await expect(page.getByRole('button', { name: /close/i })).toHaveCount(0);
   await page.getByRole('button', { name: /export 1 file/i }).click();
@@ -213,12 +213,97 @@ test('merge: insert menu offers open songs and the format can be changed', async
   for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowRight');
   await page.getByRole('button', { name: /insert song here/i }).click();
   await page.getByRole('menuitem', { name: /Third\.wav/ }).click();
-  await expect(page.getByRole('heading', { name: /^Clips/ })).toContainText('3');
+  await expect(page.getByRole('heading', { name: /^Timeline/ })).toContainText('3');
 
   await page.getByLabel('Format').selectOption('mp3');
   await page.getByRole('button', { name: /export 1 file/i }).click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^download/i }).click()]);
   expect(download.suggestedFilename()).toMatch(/_mix_.*\.mp3$/);
+});
+
+test('timeline: clips play on their own, times and gain edit inline, blocks reorder', async ({ page }) => {
+  await openFile(page);
+  await selectRange(page, '00:01.000', '00:03.000');
+  await page.getByRole('button', { name: 'Keep selection' }).click();
+  await selectRange(page, '00:10.000', '00:14.000');
+  await page.getByRole('button', { name: 'Keep selection' }).click();
+
+  // play one clip, then stop it
+  await page.getByRole('button', { name: 'Play clip 1' }).click();
+  await expect(page.getByRole('button', { name: 'Stop clip 1' })).toBeVisible();
+  await expect(page.getByText('· playing')).toBeVisible();
+  await page.getByRole('button', { name: 'Stop clip 1' }).click();
+  await expect(page.getByRole('button', { name: 'Play clip 1' })).toBeVisible();
+
+  // play the whole timeline; the position counter moves
+  await page.getByRole('button', { name: 'Play all' }).click();
+  await expect(page.getByLabel('Timeline position')).not.toContainText(/^00:00\.000/, { timeout: 5000 });
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+
+  // edit the end of clip 1 in place, and paste a whole range into clip 2
+  await page.getByLabel('End of clip 1').fill('00:05.500');
+  await page.getByLabel('End of clip 1').press('Enter');
+  await expect(page.getByLabel('End of clip 1')).toHaveValue('00:05.500');
+  await page.getByLabel('Start of clip 2').fill('0:20-0:22.250');
+  await page.getByLabel('Start of clip 2').press('Enter');
+  await expect(page.getByLabel('Start of clip 2')).toHaveValue('00:20.000');
+  await expect(page.getByLabel('End of clip 2')).toHaveValue('00:22.250');
+  // an end past the song is clamped to the song
+  await page.getByLabel('End of clip 2').fill('9:00');
+  await page.getByLabel('End of clip 2').press('Enter');
+  await expect(page.getByLabel('End of clip 2')).toHaveValue('00:30.000');
+  // nonsense snaps back
+  await page.getByLabel('Start of clip 2').fill('soon');
+  await page.getByLabel('Start of clip 2').press('Enter');
+  await expect(page.getByLabel('Start of clip 2')).toHaveValue('00:20.000');
+
+  // gain: buttons and typed value
+  await page.getByRole('button', { name: 'Gain for clip 1: 1 dB louder' }).click();
+  await page.getByRole('button', { name: 'Gain for clip 1: 1 dB louder' }).click();
+  await expect(page.getByLabel('Gain for clip 1 in dB')).toHaveValue('+2');
+  await page.getByLabel('Gain for clip 2 in dB').fill('-30');
+  await page.getByLabel('Gain for clip 2 in dB').press('Enter');
+  await expect(page.getByLabel('Gain for clip 2 in dB')).toHaveValue('-20');
+
+  // drag block 2 onto block 1: order swaps
+  const blocks = page.getByRole('list', { name: 'Clips in order' }).getByRole('listitem');
+  await blocks.nth(1).dragTo(blocks.nth(0));
+  await expect(page.getByLabel('Start of clip 1')).toHaveValue('00:20.000');
+
+  // undo reverts the reorder
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByLabel('Start of clip 1')).toHaveValue('00:01.000');
+
+  // export uses the edited times: 4.5 s + 10 s joined
+  await page.getByLabel(/join into one file/i).check();
+  await page.getByRole('button', { name: /export 1 file/i }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^download/i }).click()]);
+  const seconds = wavSeconds(readFileSync((await download.path())!));
+  expect(seconds).toBeGreaterThan(14.4);
+  expect(seconds).toBeLessThan(14.6);
+});
+
+test('fullscreen uses the whole screen, not the page column', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openFile(page);
+  await page.getByRole('button', { name: 'Fullscreen' }).click();
+  await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible();
+  const timelineWidth = await page.getByRole('region', { name: 'Source' }).evaluate((el) => el.getBoundingClientRect().width);
+  // wider than the normal 7xl page column allows for the main area
+  expect(timelineWidth).toBeGreaterThan(1150);
+  await page.getByRole('button', { name: 'Exit fullscreen' }).click();
+});
+
+test('theme is light by default, even when the system prefers dark, and dark sticks once chosen', async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: 'dark' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await page.getByRole('button', { name: /dark/i }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await context.close();
 });
 
 test('spoiled export has the same length and format as the clean cut, but different samples', async ({ page }) => {
@@ -250,7 +335,7 @@ test('editor state survives switching to Find Timestamp and back, and marks can 
   await page.getByRole('button', { name: /cut these in the editor/i }).click();
 
   await expect(page.getByRole('tab', { name: /edit & merge/i })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('heading', { name: /^Clips/ })).toContainText('2');
+  await expect(page.getByRole('heading', { name: /^Timeline/ })).toContainText('2');
 });
 
 test('equal split: a short track gives one file that downloads directly', async ({ page }) => {

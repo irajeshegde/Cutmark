@@ -5,8 +5,14 @@
 ### Added
 - Merge songs: open up to five songs in **Edit & Merge** with **Add song**, insert a whole song at the playhead (the clip there is split around it), add it to the end, or keep parts of several songs and join them into one file. Each song has its own colour, and the clip list shows where each clip comes from.
 - Format choice (MP3, WAV, M4A) for merges; merged files are named `{first song}_mix_{date}`.
+- Timeline: the finished track as coloured blocks (width = length, colour = song) that drag to reorder, with **Play all** and a play button per clip. Clips from any song play back to back with their gain, straight from the timeline.
+- Edit a clip's start and end in place (type a time, or paste a whole `m:ss-m:ss` range); gain is a compact −/+ stepper.
+- Preview deployments: every branch gets a Vercel preview, and a GitHub workflow runs the browser tests against it. `E2E_BASE_URL` points the tests at any deployed URL.
+- Analytics: page views per page (Guide, Capabilities, About were all counted as the home page before) and anonymous export and merge counts. Never audio, file names or times.
 
 ### Changed
+- Editor layout: wider canvas, source panel and timeline on the left, options on the right, export bar with join and format always at the bottom. Fullscreen now uses the whole screen.
+- The site opens in light mode unless dark mode was chosen with the toggle; the system setting no longer switches it.
 - "Manual Editor" is now "Edit & Merge". Find Timestamp and Equal Split work on the song that is selected.
 
 ### Fixed

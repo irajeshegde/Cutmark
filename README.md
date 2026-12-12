@@ -37,7 +37,7 @@ Details for users: the in-app **Guide** and **Capabilities** pages (`src/pages/`
 
 ## Privacy
 
-Audio is decoded and cut by FFmpeg compiled to WebAssembly, running in your tab. The FFmpeg core, fonts and page are all served from the same origin; the page makes no third-party requests (an end-to-end test asserts this). The one exception is [Vercel Web Analytics](https://vercel.com/docs/analytics) on the hosted site: cookieless, anonymous page-view counts that never include audio or file names. It is off on localhost, so forks and local runs send nothing. The service worker keeps the app and the FFmpeg core in your browser cache so it works offline; the only other things stored are your theme choice and whether you closed the install popup. Audio is never stored.
+Audio is decoded and cut by FFmpeg compiled to WebAssembly, running in your tab. The FFmpeg core, fonts and page are all served from the same origin; the page makes no third-party requests (an end-to-end test asserts this). The one exception is [Vercel Web Analytics](https://vercel.com/docs/analytics) on the hosted site: cookieless, anonymous page views plus a few feature counts (an export happened, how many files and songs, which format). They never include audio, file names or timestamps. It is off on localhost, so forks and local runs send nothing. The service worker keeps the app and the FFmpeg core in your browser cache so it works offline; the only other things stored are your theme choice and whether you closed the install popup. Audio is never stored.
 
 ## Run it locally
 

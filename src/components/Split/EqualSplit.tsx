@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { trackEvent } from '../../lib/analytics';
 import { Scissors } from 'lucide-react';
 import { FileHeader } from '../FileHeader';
 import { ProcessingView } from '../ProcessingView';
@@ -53,6 +54,7 @@ export const EqualSplit: React.FC<EqualSplitProps> = ({ fileDetails, chunkMinute
         signal
       );
       report(94, rendered.length > 1 ? 'Packing the ZIP…' : 'Naming the file…');
+      trackEvent('Export', { tool: 'split', files: rendered.length, songs: 1, joined: false, spoilt: spoilActive, format: rendered[0]?.extension ?? '' });
       return packageOutputs(rendered, { sourceName: fileDetails.name, spoilt: spoilActive }, (z) => report(94 + z * 0.05, 'Packing the ZIP…'));
     });
 
