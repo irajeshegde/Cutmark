@@ -8,6 +8,7 @@
 - Timeline: the finished track as coloured blocks (width = length, colour = song) that drag to reorder, with **Play all** and a play button per clip. Clips from any song play back to back with their gain, straight from the timeline.
 - Edit a clip's start and end in place (type a time, or paste a whole `m:ss-m:ss` range); gain is a compact −/+ stepper.
 - Preview deployments: every branch gets a Vercel preview, and a GitHub workflow runs the browser tests against it. `E2E_BASE_URL` points the tests at any deployed URL.
+- Reload guard: while a file is open, the first F5 / Ctrl+R / Cmd+R is held back with a warning that the work lives only in this tab (press again to reload); the browser's reload button, closing the tab or leaving asks first.
 - Analytics: page views per page (Guide, Capabilities, About were all counted as the home page before) and anonymous export and merge counts. Never audio, file names or times.
 
 ### Changed

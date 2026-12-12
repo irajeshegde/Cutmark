@@ -33,3 +33,19 @@ describe('shouldIgnoreShortcut', () => {
     expect(press('div', 'ArrowLeft', {}, { metaKey: true })).toBe(true);
   });
 });
+
+import { isReloadKey } from '../src/hooks/useLeaveGuard';
+
+describe('isReloadKey', () => {
+  const k = (key: string, mods: { ctrlKey?: boolean; metaKey?: boolean } = {}) => ({ key, ctrlKey: false, metaKey: false, ...mods });
+  it('matches F5, Ctrl+R and Cmd+R (any case)', () => {
+    expect(isReloadKey(k('F5'))).toBe(true);
+    expect(isReloadKey(k('r', { ctrlKey: true }))).toBe(true);
+    expect(isReloadKey(k('R', { ctrlKey: true }))).toBe(true);
+    expect(isReloadKey(k('r', { metaKey: true }))).toBe(true);
+  });
+  it('ignores a plain r and other shortcuts', () => {
+    expect(isReloadKey(k('r'))).toBe(false);
+    expect(isReloadKey(k('s', { ctrlKey: true }))).toBe(false);
+  });
+});

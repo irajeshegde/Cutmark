@@ -32,7 +32,8 @@ test('landing page: no console errors, no third-party requests, animation presen
   await page.waitForLoadState('networkidle');
 
   expect(errors).toEqual([]);
-  expect([...hosts]).toEqual(['localhost:4173']);
+  // only the site's own host (localhost here, the deployment when E2E_BASE_URL is set)
+  expect([...hosts]).toEqual([new URL(page.url()).host]);
 });
 
 test('pages: guide, capabilities and about render, and the footer discloses AI use', async ({ page }) => {
@@ -304,6 +305,34 @@ test('theme is light by default, even when the system prefers dark, and dark sti
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await context.close();
+});
+
+test('refresh is held back once with a warning, and leaving asks first', async ({ page }) => {
+  await openFile(page);
+  await selectRange(page, '00:01.000', '00:03.000');
+  await page.getByRole('button', { name: 'Keep selection' }).click();
+
+  // first refresh shortcut: blocked, explained
+  await page.keyboard.press('F5');
+  const dialog = page.getByRole('alertdialog', { name: /reloading will lose your work/i });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(/runs entirely in this browser tab/i);
+  await page.getByRole('button', { name: 'Keep working' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: /^Timeline/ })).toContainText('1');
+
+  await page.keyboard.press('Control+r');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // any other way of leaving gets the browser's own prompt
+  const prompt = page.waitForEvent('dialog');
+  void page.evaluate(() => location.reload());
+  const d = await prompt;
+  expect(d.type()).toBe('beforeunload');
+  await d.dismiss();
+  await expect(page.getByRole('heading', { name: /^Timeline/ })).toContainText('1');
 });
 
 test('spoiled export has the same length and format as the clean cut, but different samples', async ({ page }) => {
