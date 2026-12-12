@@ -5,7 +5,7 @@ import { parseTimeOrRangeInput } from '../utils/parseTimestamps';
 export const BOUNDARY_EPSILON_SEC = 0.05;
 
 /**
- * Playback, selection and zoom state shared by Manual Editor and Find Timestamp.
+ * Playback, selection and zoom state shared by Edit & Merge and Find Timestamp.
  * Owns the Waveform handle so both screens drive it the same way.
  */
 export function useWaveformSession(onMedia?: (media: HTMLMediaElement) => void) {
@@ -28,7 +28,11 @@ export function useWaveformSession(onMedia?: (media: HTMLMediaElement) => void) 
 
   const handleReady = useCallback(
     (duration: number, fitPxPerSec: number, media: HTMLMediaElement) => {
+      // A fresh waveform (first load, or another song opened) starts at 0 with nothing selected.
       setDurationSec(duration);
+      setCurrentTimeSec(0);
+      setIsPlaying(false);
+      setRegion(null);
       setMinZoomPxPerSec(fitPxPerSec);
       setZoomPxPerSec(fitPxPerSec);
       waveformRef.current?.setZoom(fitPxPerSec);

@@ -1,7 +1,8 @@
-import { AudioFileDetails, EditorClip, RenderedClip, SpoilSettings } from '../types';
+import { AudioSource, EditorClip, RenderedClip, SpoilSettings } from '../types';
 import {
   AbortError,
   ProgressFn,
+  UNIFORM_FORMAT_ARGS,
   execChecked,
   getCodecStrategy,
   readBlob,
@@ -10,39 +11,56 @@ import {
   writeInput,
 } from './ffmpegService';
 import { formatHumanDuration, formatTimestampRange } from '../utils/formatters';
-import { getExtension } from '../lib/filenames';
+import { outputExtension, sourceExtension, usedSources } from '../lib/merge';
+
+export interface ExportOptions {
+  joinIntoOne: boolean;
+  spoil?: SpoilSettings;
+  /** Output format; defaults to the first song's own format. */
+  extension?: string | null;
+}
 
 /**
- * Renders manually-picked clips (trim + gain, plus optional degradation) via
- * FFmpeg WASM, optionally concatenating them into a single output file.
+ * Renders the clips (trim + gain, plus optional degradation) via FFmpeg WASM,
+ * optionally joining them into a single output file. Clips can come from
+ * several songs: each song is loaded into the engine once.
  */
 export async function exportClips(
-  fileDetails: AudioFileDetails,
+  sources: AudioSource[],
   clips: EditorClip[],
-  joinIntoOne: boolean,
-  spoil: SpoilSettings | undefined,
+  { joinIntoOne, spoil, extension }: ExportOptions,
   onProgress: ProgressFn,
   signal?: AbortSignal
 ): Promise<RenderedClip[]> {
   if (clips.length === 0) {
     throw new Error('No clips to export. Select a range on the waveform first.');
   }
+  const used = usedSources(sources, clips);
+  if (used.length !== new Set(clips.map((c) => c.sourceId)).size) {
+    throw new Error('A clip points at a song that is no longer open. Remove that clip and try again.');
+  }
 
-  const file = fileDetails.file;
-  const extension = getExtension(file.name) || 'mp3';
-  const strategy = getCodecStrategy(extension);
+  const strategy = getCodecStrategy(outputExtension(sources, clips, extension));
+  // Parts from different songs may differ in sample rate or channels; the join
+  // below copies streams, so give every part the same shape first.
+  const uniformArgs = joinIntoOne && used.length > 1 ? UNIFORM_FORMAT_ARGS : [];
 
   onProgress(2, 0, clips.length, 'Starting the audio engine…');
 
   return withFFmpeg(signal, async (ffmpeg) => {
-    onProgress(5, 0, clips.length, `Loading “${file.name}” into memory…`);
-    const input = await writeInput(ffmpeg, file, extension);
-
+    const inputs = new Map<string, string>();
     const partFiles: string[] = [];
     const rendered: RenderedClip[] = [];
     const tempFiles: string[] = [];
 
     try {
+      for (const [i, source] of used.entries()) {
+        if (signal?.aborted) throw new AbortError();
+        const songLabel = used.length > 1 ? ` (song ${i + 1} of ${used.length})` : '';
+        onProgress(5, 0, clips.length, `Loading “${source.details.name}” into memory${songLabel}…`);
+        inputs.set(source.id, await writeInput(ffmpeg, source.details.file, sourceExtension(source)));
+      }
+
       for (let i = 0; i < clips.length; i++) {
         if (signal?.aborted) throw new AbortError();
         const clip = clips[i];
@@ -52,7 +70,7 @@ export async function exportClips(
 
         const part = `edit_part${String(i).padStart(3, '0')}.${strategy.extension}`;
         tempFiles.push(part);
-        await renderSegment(ffmpeg, input, part, clip.startSec, durationSec, strategy, clip.gainDb, spoil);
+        await renderSegment(ffmpeg, inputs.get(clip.sourceId)!, part, clip.startSec, durationSec, strategy, clip.gainDb, spoil, uniformArgs);
         const blob = await readBlob(ffmpeg, part, strategy.mimeType);
         partFiles.push(part);
 
@@ -92,14 +110,14 @@ export async function exportClips(
           mimeType: strategy.mimeType,
           startSec: clips[0].startSec,
           durationSec: totalDuration,
-          formattedRange: `${rendered.length} clips joined`,
+          formattedRange: used.length > 1 ? `${rendered.length} clips from ${used.length} songs joined` : `${rendered.length} clips joined`,
           formattedDuration: formatHumanDuration(totalDuration),
           blob: joinedBlob,
           size: joinedBlob.size,
         },
       ];
     } finally {
-      await ffmpeg.deleteFile(input).catch(() => {});
+      for (const name of inputs.values()) await ffmpeg.deleteFile(name).catch(() => {});
       for (const name of tempFiles) await ffmpeg.deleteFile(name).catch(() => {});
     }
   });

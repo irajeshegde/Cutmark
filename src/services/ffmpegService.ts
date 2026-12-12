@@ -127,11 +127,18 @@ export async function readBlob(ffmpeg: FFmpeg, filename: string, mimeType: strin
   return new Blob([bytes as BlobPart], { type: mimeType });
 }
 
+let inputCounter = 0;
+
 export async function writeInput(ffmpeg: FFmpeg, file: File, extension: string): Promise<string> {
-  const name = `input_${Date.now()}.${extension || 'bin'}`;
+  // A counter as well as the time: several songs are written within the same millisecond.
+  inputCounter += 1;
+  const name = `input_${Date.now()}_${inputCounter}.${extension || 'bin'}`;
   await ffmpeg.writeFile(name, await fetchFile(file));
   return name;
 }
+
+/** Same sample rate and channel count for every part, so parts cut from different songs can be joined. */
+export const UNIFORM_FORMAT_ARGS = ['-ar', '44100', '-ac', '2'];
 
 /** Renders [startSec, startSec+durationSec) of `input` through gain/spoil filters and a re-encode. */
 export async function renderSegment(
@@ -142,7 +149,8 @@ export async function renderSegment(
   durationSec: number,
   strategy: CodecStrategy,
   gainDb: number,
-  spoil: SpoilSettings | undefined
+  spoil: SpoilSettings | undefined,
+  extraOutputArgs: string[] = []
 ): Promise<void> {
   const duration = formatFFmpegTime(durationSec);
   await execChecked(ffmpeg, [
@@ -151,6 +159,7 @@ export async function renderSegment(
     '-i', input,
     '-vn',
     ...buildFilterArgs(gainDb, duration, spoil),
+    ...extraOutputArgs,
     ...strategy.encodeArgs,
     output,
   ]);

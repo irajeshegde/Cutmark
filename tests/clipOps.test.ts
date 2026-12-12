@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipsFromRanges, makeClip, moveClip, splitClipAt, subtractRange, totalDuration } from '../src/lib/clipOps';
+import { clipsFromRanges, insertAt, makeClip, moveClip, reorderClip, sourcesUsed, splitClipAt, subtractRange, totalDuration } from '../src/lib/clipOps';
 
 const ranges = (clips: { startSec: number; endSec: number }[]) => clips.map((c) => [c.startSec, c.endSec]);
 
@@ -60,5 +60,65 @@ describe('moveClip / totalDuration', () => {
   });
   it('sums durations', () => {
     expect(totalDuration([makeClip(0, 1.5), makeClip(10, 12)])).toBe(3.5);
+  });
+});
+
+const A = 'song-a';
+const B = 'song-b';
+const seq = (clips: { sourceId: string; startSec: number; endSec: number }[]) => clips.map((c) => `${c.sourceId}:${c.startSec}-${c.endSec}`);
+
+describe('several songs', () => {
+  it('deleting a range only touches the song it was made on', () => {
+    const out = subtractRange([makeClip(0, 100, 0, A), makeClip(0, 100, 0, B)], 30, 40, A);
+    expect(seq(out)).toEqual(['song-a:0-30', 'song-a:40-100', 'song-b:0-100']);
+  });
+  it('splitting only looks at the given song', () => {
+    const clips = [makeClip(0, 10, 0, B), makeClip(0, 10, 0, A)];
+    expect(seq(splitClipAt(clips, 5, A))).toEqual(['song-b:0-10', 'song-a:0-5', 'song-a:5-10']);
+  });
+  it('clipsFromRanges tags the song', () => {
+    expect(clipsFromRanges([{ startSec: 1, endSec: 2 }], 10, B)[0].sourceId).toBe(B);
+  });
+  it('sourcesUsed lists songs in order of first use', () => {
+    expect(sourcesUsed([makeClip(0, 1, 0, B), makeClip(0, 1, 0, A), makeClip(1, 2, 0, B)])).toEqual([B, A]);
+  });
+});
+
+describe('insertAt', () => {
+  const songB = () => [makeClip(0, 60, 0, B)];
+
+  it('inside a clip: splits it and puts the new song between the halves', () => {
+    expect(seq(insertAt([makeClip(0, 100, 0, A)], A, 40, songB()))).toEqual(['song-a:0-40', 'song-b:0-60', 'song-a:40-100']);
+  });
+  it('on the end of a clip: goes right after it', () => {
+    const clips = [makeClip(0, 40, 0, A), makeClip(70, 100, 0, A)];
+    expect(seq(insertAt(clips, A, 40, songB()))).toEqual(['song-a:0-40', 'song-b:0-60', 'song-a:70-100']);
+  });
+  it('on the start of a clip: goes right before it', () => {
+    const clips = [makeClip(0, 40, 0, A), makeClip(70, 100, 0, A)];
+    expect(seq(insertAt(clips, A, 70, songB()))).toEqual(['song-a:0-40', 'song-b:0-60', 'song-a:70-100']);
+  });
+  it('anywhere else: goes at the end', () => {
+    expect(seq(insertAt([makeClip(0, 40, 0, A)], A, 55, songB()))).toEqual(['song-a:0-40', 'song-b:0-60']);
+  });
+  it('ignores clips of other songs at the same time', () => {
+    expect(seq(insertAt([makeClip(0, 100, 0, B)], A, 40, [makeClip(5, 6, 0, B)]))).toEqual(['song-b:0-100', 'song-b:5-6']);
+  });
+  it('both halves keep their gain', () => {
+    const out = insertAt([makeClip(0, 100, 4, A)], A, 50, songB());
+    expect(out.map((c) => c.gainDb)).toEqual([4, 0, 4]);
+  });
+});
+
+describe('reorderClip', () => {
+  it('moves a clip to any position', () => {
+    const [a, b, c] = [makeClip(0, 1), makeClip(1, 2), makeClip(2, 3)];
+    expect(reorderClip([a, b, c], 0, 2)).toEqual([b, c, a]);
+    expect(reorderClip([a, b, c], 2, 0)).toEqual([c, a, b]);
+  });
+  it('is a no-op for the same or an invalid position', () => {
+    const list = [makeClip(0, 1), makeClip(1, 2)];
+    expect(reorderClip(list, 1, 1)).toBe(list);
+    expect(reorderClip(list, 0, 5)).toBe(list);
   });
 });

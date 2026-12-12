@@ -37,8 +37,18 @@ export interface OutputBundle {
 
 export type AppMode = 'split' | 'editor' | 'finder';
 
+/** One opened song. The first one is the file the person started with. */
+export interface AudioSource {
+  id: string;
+  details: AudioFileDetails;
+  /** Slot for the song colour (0-based, wraps). */
+  colorIndex: number;
+}
+
 export interface EditorClip {
   id: string;
+  /** Which song this range is cut from. */
+  sourceId: string;
   startSec: number;
   endSec: number;
   gainDb: number;

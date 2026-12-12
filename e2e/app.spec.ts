@@ -7,7 +7,7 @@ const DATE = /\d{4}-\d{2}-\d{2}/;
 async function openFile(page: Page, name = 'Dance Tone.wav') {
   await page.goto('/');
   await page.getByTestId('file-input').setInputFiles({ name, mimeType: 'audio/wav', buffer: makeWav(30) });
-  await expect(page.getByRole('tab', { name: /manual editor/i })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /edit & merge/i })).toBeVisible();
   // the waveform is ready once the playhead readout shows a duration
   await expect(page.getByRole('timer')).toContainText('00:30');
 }
@@ -152,6 +152,75 @@ test('spoil: live A/B switch works, export is tagged _spoilt, and a repeat expor
   expect(download.suggestedFilename()).toMatch(new RegExp(`^Spoil_Me_${DATE.source}_v2_spoilt\\.wav$`));
 });
 
+/** A WAV's PCM duration from its header: data bytes / byte rate. */
+function wavSeconds(bytes: Buffer): number {
+  const byteRate = bytes.readUInt32LE(28);
+  const dataAt = bytes.indexOf('data', 12, 'latin1');
+  return bytes.readUInt32LE(dataAt + 4) / byteRate;
+}
+
+async function addSong(page: Page, name: string, seconds: number, sampleRate = 44100) {
+  await page.getByTestId('add-song-input').setInputFiles({ name, mimeType: 'audio/wav', buffer: makeWav(seconds, sampleRate) });
+  await expect(page.getByRole('status').filter({ hasText: `${name} is open` })).toBeVisible();
+}
+
+test('merge: insert a second song in the middle of the first, export one joined file', async ({ page }) => {
+  await openFile(page);
+  // playhead to 10 s: Shift+Right steps 1 s
+  for (let i = 0; i < 10; i++) await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.getByRole('timer')).toContainText('00:10');
+
+  // a different sample rate from the first song, so the join has to even them out
+  await addSong(page, 'Second.wav', 8);
+  await page.getByRole('button', { name: /insert at .* of Dance Tone\.wav/i }).click();
+
+  await expect(page.getByRole('heading', { name: /^Clips/ })).toContainText('3');
+  await expect(page.getByText(/3 clips from 2 songs/)).toBeVisible();
+  await page.getByRole('button', { name: /export 1 file/i }).click();
+  await expect(page.getByRole('heading', { name: /your file is ready/i })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^download/i }).click()]);
+  expect(download.suggestedFilename()).toMatch(new RegExp(`^Dance_Tone_mix_${DATE.source}\\.wav$`));
+  const seconds = wavSeconds(readFileSync((await download.path())!));
+  expect(seconds).toBeGreaterThan(37.9);
+  expect(seconds).toBeLessThan(38.1);
+});
+
+test('merge: delete part of one song, keep a part of another, export them joined', async ({ page }) => {
+  await openFile(page);
+  await selectRange(page, '00:00.000', '00:20.000');
+  await page.getByRole('button', { name: 'Delete selection' }).click();
+
+  await addSong(page, 'Other.wav', 10);
+  await page.getByRole('button', { name: /open it to pick a part/i }).click();
+  await expect(page.getByRole('timer')).toContainText('00:10');
+  await selectRange(page, '00:02.000', '00:06.000');
+  await page.getByRole('button', { name: 'Keep selection' }).click();
+
+  await expect(page.getByRole('heading', { name: /^Clips/ })).toContainText('2');
+  // songs in use cannot be closed
+  await expect(page.getByRole('button', { name: /close/i })).toHaveCount(0);
+  await page.getByRole('button', { name: /export 1 file/i }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^download/i }).click()]);
+  const seconds = wavSeconds(readFileSync((await download.path())!));
+  expect(seconds).toBeGreaterThan(13.9);
+  expect(seconds).toBeLessThan(14.1);
+});
+
+test('merge: insert menu offers open songs and the format can be changed', async ({ page }) => {
+  await openFile(page);
+  await addSong(page, 'Third.wav', 5);
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowRight');
+  await page.getByRole('button', { name: /insert song here/i }).click();
+  await page.getByRole('menuitem', { name: /Third\.wav/ }).click();
+  await expect(page.getByRole('heading', { name: /^Clips/ })).toContainText('3');
+
+  await page.getByLabel('Format').selectOption('mp3');
+  await page.getByRole('button', { name: /export 1 file/i }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^download/i }).click()]);
+  expect(download.suggestedFilename()).toMatch(/_mix_.*\.mp3$/);
+});
+
 test('spoiled export has the same length and format as the clean cut, but different samples', async ({ page }) => {
   await openFile(page, 'Highs.wav');
   await selectRange(page, '00:00.000', '00:06.000');
@@ -180,7 +249,7 @@ test('editor state survives switching to Find Timestamp and back, and marks can 
   await expect(page.getByRole('textbox', { name: /as text/i })).toHaveValue('00:12.250-00:14.000');
   await page.getByRole('button', { name: /cut these in the editor/i }).click();
 
-  await expect(page.getByRole('tab', { name: /manual editor/i })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: /edit & merge/i })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: /^Clips/ })).toContainText('2');
 });
 

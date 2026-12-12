@@ -34,6 +34,12 @@
   --wave: #c9bfa6;
   --wave-progress: #d2381a;
   --region: rgba(210, 56, 26, 0.18);
+  /* song colours for merges: muted so the red accent stays the only loud colour */
+  --song-1: #3d6b8c;
+  --song-2: #6b7d2f;
+  --song-3: #8a5a9b;
+  --song-4: #2f7a73;
+  --song-5: #9a6b2a;
   color-scheme: light;
 }
 
@@ -57,6 +63,11 @@
   --wave: #4a4538;
   --wave-progress: #ff6a45;
   --region: rgba(255, 106, 69, 0.22);
+  --song-1: #7fb0d4;
+  --song-2: #b5c76a;
+  --song-3: #c49ad3;
+  --song-4: #6cc3b9;
+  --song-5: #e0ab62;
   color-scheme: dark;
 }
 

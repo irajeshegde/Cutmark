@@ -16,12 +16,16 @@ Dependencies point downward only. `lib/` imports nothing from the layers above i
 ## Data flow
 
 1. **Open.** `DropZone` validates the file (`lib/validateFile.ts`); `utils/audioMetadata.ts` reads its duration through an `<audio>` element, falling back to Web Audio decoding.
-2. **Workspace** (lazy-loaded) hosts the three tools. It owns the Editor's clips, undo history, spoil settings and join flag so switching tabs never loses work.
+2. **Workspace** (lazy-loaded) hosts the three tools. It owns the open songs (`AudioSource[]`, up to `MAX_SOURCES`), the active song, the Editor's clips, undo history, spoil settings, join flag and merge format, so switching tabs never loses work. Every `EditorClip` carries the `sourceId` of the song it is cut from; Find Timestamp and Equal Split work on the active song.
 3. **Waveform session** (`hooks/useWaveformSession.ts`) wraps wavesurfer: playhead, selection region, zoom, "play this range once". Editor and Finder share it.
 4. **Render job** (`hooks/useRenderJob.ts`) runs an export or split, tracks progress, supports cancel (`AbortController` terminates the FFmpeg worker), and holds the finished `OutputBundle`.
 5. **Services** render clips (`services/audioEditorService.ts`, `services/ffmpegService.ts`) into `RenderedClip[]` (blob + metadata, no filename yet).
 6. **Packaging** (`lib/outputs.ts`) names the files (`lib/filenames.ts`) and, only when there is more than one, builds the ZIP (`services/zipService.ts`).
 7. **Result** (`components/ResultView.tsx`) asks `lib/downloadPlan.ts` what to offer: one file -> direct download; several -> ZIP only. Downloads happen only on a click.
+
+## Merging songs
+
+`lib/clipOps.ts` does the arrangement: `insertAt` splits the clip under the playhead and puts a song between the halves, and `subtractRange`/`splitClipAt` take a `sourceId` so they only touch the song on screen. `lib/merge.ts` picks the output format (first used song's, unless one is chosen) and the file stem (`{first}_mix` for a merge). `exportClips` writes each used song into the engine once. When a joined export mixes songs it renders every part at 44.1 kHz stereo (`UNIFORM_FORMAT_ARGS`), because the final concat copies streams and would break on mismatched sample rates or channel counts.
 
 ## FFmpeg
 

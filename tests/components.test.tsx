@@ -47,7 +47,7 @@ describe('ModeSelect', () => {
     render(<ModeSelect mode="editor" onModeChange={onChange} />);
     const tabs = screen.getAllByRole('tab');
     expect(tabs).toHaveLength(3);
-    expect(screen.getByRole('tab', { name: /manual editor/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /edit & merge/i })).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('tab', { name: /find timestamp/i }));
     expect(onChange).toHaveBeenCalledWith('finder');
   });
@@ -55,7 +55,7 @@ describe('ModeSelect', () => {
   it('arrow keys move between tabs', async () => {
     const onChange = vi.fn();
     render(<ModeSelect mode="editor" onModeChange={onChange} />);
-    screen.getByRole('tab', { name: /manual editor/i }).focus();
+    screen.getByRole('tab', { name: /edit & merge/i }).focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(onChange).toHaveBeenCalledWith('finder');
   });

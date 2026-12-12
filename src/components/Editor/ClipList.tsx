@@ -1,11 +1,14 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, Link2, Pause, Pencil, Play, Trash2, Undo2 } from 'lucide-react';
-import { EditorClip } from '../../types';
+import { AudioSource, EditorClip } from '../../types';
+import { SongSwatch } from './SourceBar';
 import { formatHumanDuration, formatPreciseTime } from '../../utils/formatters';
 import { MAX_GAIN_DB, MIN_GAIN_DB } from '../../utils/constants';
 
 interface ClipListProps {
   clips: EditorClip[];
+  /** Open songs; each clip is tagged with its song once there is more than one. */
+  sources?: AudioSource[];
   joinIntoOne: boolean;
   onJoinToggle: (join: boolean) => void;
   onRemoveClip: (id: string) => void;
@@ -23,6 +26,7 @@ const iconBtn = 'btn btn-quiet btn-icon';
 
 export const ClipList: React.FC<ClipListProps> = ({
   clips,
+  sources = [],
   joinIntoOne,
   onJoinToggle,
   onRemoveClip,
@@ -36,6 +40,8 @@ export const ClipList: React.FC<ClipListProps> = ({
   canUndo,
 }) => {
   const locked = editingClipId !== null;
+  const multiSong = sources.length > 1;
+  const songOf = (clip: EditorClip) => sources.find((s) => s.id === clip.sourceId);
 
   return (
     <section className="panel" aria-labelledby="clips-title">
@@ -58,6 +64,7 @@ export const ClipList: React.FC<ClipListProps> = ({
             {clips.map((clip, index) => {
               const previewing = previewingClipId === clip.id;
               const editing = editingClipId === clip.id;
+              const song = multiSong ? songOf(clip) : undefined;
               return (
                 <li key={clip.id} className={`px-4 py-3 ${editing ? 'bg-accent-wash' : ''}`}>
                   <div className="flex items-center gap-3">
@@ -67,7 +74,11 @@ export const ClipList: React.FC<ClipListProps> = ({
                         {formatPreciseTime(clip.startSec)} to {formatPreciseTime(clip.endSec)}
                         {editing && <span className="ml-2 text-accent-text">editing</span>}
                       </p>
-                      <p className="font-mono text-xs text-ink-3">{formatHumanDuration(clip.endSec - clip.startSec)}</p>
+                      <p className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-ink-3">
+                        {song && <SongSwatch colorIndex={song.colorIndex} className="h-2 w-2" />}
+                        {song && <span className="truncate">{song.details.name} ·</span>}
+                        <span className="shrink-0">{formatHumanDuration(clip.endSec - clip.startSec)}</span>
+                      </p>
                     </div>
                     <div className="flex shrink-0 items-center">
                       <button

@@ -13,8 +13,8 @@ interface LandingProps {
 const MODES = [
   {
     n: '01',
-    title: 'Manual Editor',
-    body: 'Drag a range on the waveform, set the gain, and extract it. Delete a section, split at the playhead, reorder, undo, and join the pieces into one file.',
+    title: 'Edit & Merge',
+    body: 'Drag a range on the waveform, set the gain, and extract it. Delete a section, split at the playhead, drop a second song into the gap, reorder, undo, and join it all into one file.',
   },
   {
     n: '02',
@@ -36,7 +36,7 @@ export const Landing: React.FC<LandingProps> = ({ onFileSelected, isLoading, err
         Cut the song <em className="text-accent-text">exactly</em> where it should end.
       </h1>
       <p className="mt-5 max-w-xl text-lg leading-8 text-ink-2">
-        Trim, split and time-mark MP3, WAV, M4A and more. Pick cut points by ear with 10&nbsp;ms precision. Nothing is
+        Trim, split, merge and time-mark MP3, WAV, M4A and more. Pick cut points by ear with 10&nbsp;ms precision. Nothing is
         uploaded or saved, and there is no account.
       </p>
 

@@ -8,7 +8,7 @@ interface ModeSelectProps {
 }
 
 export const MODE_TABS: { mode: AppMode; label: string; hint: string; icon: React.ReactNode }[] = [
-  { mode: 'editor', label: 'Manual Editor', hint: 'Pick ranges on the waveform', icon: <Waves className="h-3.5 w-3.5" aria-hidden="true" /> },
+  { mode: 'editor', label: 'Edit & Merge', hint: 'Cut ranges, insert and join songs', icon: <Waves className="h-3.5 w-3.5" aria-hidden="true" /> },
   { mode: 'finder', label: 'Find Timestamp', hint: 'Find exact cut points by ear', icon: <Crosshair className="h-3.5 w-3.5" aria-hidden="true" /> },
   { mode: 'split', label: 'Equal Split', hint: 'Fixed-length parts', icon: <Layers className="h-3.5 w-3.5" aria-hidden="true" /> },
 ];

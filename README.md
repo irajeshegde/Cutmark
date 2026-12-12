@@ -21,7 +21,7 @@
 
 | Tool | For |
 | --- | --- |
-| **Manual Editor** | Drag a range on a zoomable waveform, or type exact times to the millisecond. Keep, delete, split, reorder, re-trim, undo. Per-clip gain. Join clips into one file or export them separately. Paste many `mm:ss-mm:ss` ranges at once. |
+| **Edit & Merge** | Drag a range on a zoomable waveform, or type exact times to the millisecond. Keep, delete, split, reorder, re-trim, undo. Per-clip gain. Open up to five songs, insert one into another at the playhead, and join parts of different songs into one file. Paste many `mm:ss-mm:ss` ranges at once. |
 | **Find Timestamp** | Nudge the playhead in 1 s / 100 ms / 10 ms steps to find the exact beat. Mark start/end pairs, audition them, copy as text or send them straight to the editor. |
 | **Equal Split** | Cut a long recording into fixed-length parts (1 to 180 minutes) with no waveform. Lossless stream copy where the container allows it. |
 

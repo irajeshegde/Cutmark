@@ -18,7 +18,7 @@ export const GuidePage: React.FC = () => (
       </Step>
       <Step n={2} title="Select the part you want">
         <p>
-          In <strong>Manual Editor</strong>, drag across the waveform. Press <kbd>Space</kbd> to listen. To be exact, type times into
+          In <strong>Edit &amp; Merge</strong>, drag across the waveform. Press <kbd>Space</kbd> to listen. To be exact, type times into
           <strong> Start</strong> and <strong>End</strong>, or press the pin button beside a box to take the current playhead position.
         </p>
         <p>
@@ -46,6 +46,27 @@ export const GuidePage: React.FC = () => (
         </p>
       </Step>
     </ol>
+
+    <h2>Merging songs</h2>
+    <p>
+      Press <strong>Add song</strong> above the waveform to open another file (up to five). Each song gets its own colour, and the
+      clip list shows which song every clip comes from. Click a song's name to see its waveform.
+    </p>
+    <ul>
+      <li>
+        <strong>Put a song in the middle of another:</strong> move the playhead to the cut point, then choose
+        <strong> Insert song here</strong>. The track is split at the playhead and the whole second song goes in the gap.
+      </li>
+      <li>
+        <strong>Join part of one song to part of another:</strong> delete or keep what you want from the first song, open the second,
+        select the part you want and press <strong>Keep selection</strong>. It goes to the end of the clip list.
+      </li>
+    </ul>
+    <p>
+      A merge is exported as one file in the first song's format. You can pick MP3, WAV or M4A instead next to the Export button.
+      Songs with different sample rates are evened out to 44.1&nbsp;kHz stereo so they join cleanly. A song can only be closed once no
+      clip uses it.
+    </p>
 
     <h2>Finding an exact cut point</h2>
     <p>

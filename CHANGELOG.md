@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Merge songs: open up to five songs in **Edit & Merge** with **Add song**, insert a whole song at the playhead (the clip there is split around it), add it to the end, or keep parts of several songs and join them into one file. Each song has its own colour, and the clip list shows where each clip comes from.
+- Format choice (MP3, WAV, M4A) for merges; merged files are named `{first song}_mix_{date}`.
+
+### Changed
+- "Manual Editor" is now "Edit & Merge". Find Timestamp and Equal Split work on the song that is selected.
+
+### Fixed
+- The export button no longer reads "Export 0 files (ZIP)" before any clip exists.
+
 ## 0.2.0
 
 A ground-up rewrite. See [docs/REVIEW.md](docs/REVIEW.md) for the findings behind it.

@@ -8,7 +8,7 @@ interface MarkListProps {
   onRemoveMark: (id: string) => void;
   onPreviewMark: (mark: TimestampMark) => void;
   previewingMarkId: string | null;
-  /** Sends the marks to the Manual Editor as clips. */
+  /** Sends the marks to the Edit & Merge as clips. */
   onSendToEditor: (marks: TimestampMark[]) => void;
 }
 

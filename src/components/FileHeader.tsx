@@ -9,9 +9,11 @@ interface FileHeaderProps {
   onReset: () => void;
   /** Editor and Finder decode the whole track to draw a waveform, which needs far more memory than the file size. */
   showsWaveform?: boolean;
+  /** Button text; "Start over" once several songs are open, since it closes them all. */
+  resetLabel?: string;
 }
 
-export const FileHeader: React.FC<FileHeaderProps> = ({ fileDetails, onReset, showsWaveform }) => {
+export const FileHeader: React.FC<FileHeaderProps> = ({ fileDetails, onReset, showsWaveform, resetLabel = 'Change file' }) => {
   const decodeBytes = estimateDecodeBytes(fileDetails.durationSeconds, fileDetails.sampleRate ?? 44100, fileDetails.numberOfChannels ?? 2);
   const heavyWaveform = !!showsWaveform && decodeBytes > WARN_DECODE_BYTES;
   const largeFile = fileDetails.size > WARN_FILE_SIZE_BYTES;
@@ -33,7 +35,7 @@ export const FileHeader: React.FC<FileHeaderProps> = ({ fileDetails, onReset, sh
           </div>
         </div>
         <button type="button" onClick={onReset} className="btn btn-sm">
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Change file
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> {resetLabel}
         </button>
       </div>
 
